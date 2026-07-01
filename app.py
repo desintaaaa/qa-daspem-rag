@@ -16,7 +16,7 @@ st.set_page_config(
 )
 
 # MASUKKAN API KEY KAMU DI SINI
-GEMINI_API_KEY = "[ENCRYPTION_KEY]" 
+GEMINI_API_KEY = "INPUT_API_KEY" 
 
 @st.cache_resource
 def init_resources():
