@@ -88,7 +88,7 @@ if __name__ == "__main__":
         # Ambil jawaban chatbot
         ans, ctx, src = get_rag_response(q)
         
-        # Simpan log terstruktur + kolom kosong untuk penilaian manual timmu
+        # Simpan log terstruktur + kolom kosong untuk penilaian manual
         evaluation_results.append({
             "No": i + 1,
             "Pertanyaan": q,
