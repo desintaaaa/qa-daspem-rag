@@ -16,7 +16,7 @@ st.set_page_config(
 )
 
 # MASUKKAN API KEY KAMU DI SINI
-GEMINI_API_KEY = "AQ.Ab8RN6L_Hd9LGHuX4n8nTvzBpqpoq8dyy2evnjPsQPufJs6I_Q" 
+GEMINI_API_KEY = "API_KEY" 
 
 @st.cache_resource
 def init_resources():
