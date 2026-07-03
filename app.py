@@ -16,7 +16,7 @@ st.set_page_config(
 )
 
 # MASUKKAN API KEY KAMU DI SINI
-GEMINI_API_KEY = "INPUT_API_KEY" 
+GEMINI_API_KEY = "AQ.Ab8RN6L_Hd9LGHuX4n8nTvzBpqpoq8dyy2evnjPsQPufJs6I_Q" 
 
 @st.cache_resource
 def init_resources():
@@ -69,64 +69,66 @@ Tugas Anda adalah menjawab pertanyaan mahasiswa berdasarkan data modul perkuliah
     return response.text
 
 # =====================================================================
-# 3. INTERFACE DESIGN (Streamlit Columns & Chat UI)
+# 3. INTERFACE DESIGN (Chat UI & Toolbar)
 # =====================================================================
 
-# Tampilan layout dibagi menjadi 2 kolom: Kiri (Chat), Kanan (Sidebar Info)
-col_info, col_chat = st.columns([1, 4], gap="large")
+st.markdown("<h1 style='text-align: center;'>Asisten Akademik Dasar Pemrograman Bahasa C</h1>", unsafe_allow_html=True)
+st.markdown("<p style='text-align: center; color: #808495; font-size: 0.95rem; margin-bottom: 20px;'>Sistem Tanya Jawab Modul Kuliah Dasar Pemrograman oleh Dr. Wiranto, M.Kom, M.Cs.</p>", unsafe_allow_html=True)
 
-with col_info:
-    st.subheader("ℹ️ Informasi Sistem")
-    st.markdown(
-        """
-        **Pipeline RAG:**
-        - **Embedding:** `All-MiniLM-L6-v2`
-        - **Vector DB:** `FAISS`
-        - **LLM Engine:** `Gemini 2.5 Flash`
-        
-        **Cakupan Materi:**
-        Modul Dasar Pemrograman C oleh Pak Wiranto
-        """
-    )
+# Toolbar horisontal untuk Info Sistem & Bersihkan Obrolan
+col_space1, col_btn1, col_btn2, col_space2 = st.columns([1.5, 1, 1, 1.5])
+
+with col_btn1:
+    with st.popover("ℹ️ Info Sistem", use_container_width=True):
+        st.markdown(
+            """
+            **Pipeline RAG:**
+            - **Embedding:** `All-MiniLM-L6-v2`
+            - **Vector DB:** `FAISS`
+            - **LLM Engine:** `Gemini 2.5 Flash`
+            
+            **Cakupan Materi:**
+            Modul Dasar Pemrograman C oleh Dr. Wiranto, M.Kom, M.Cs.
+            """
+        )
+
+with col_btn2:
     if st.button("🗑️ Bersihkan Obrolan", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
 
-with col_chat:
-    st.title("Asisten Akademik Dasar Pemrograman")
-    st.caption("Sistem Tanya Jawab Modul Kuliah Berbasis Hybrid RAG (FAISS & Gemini API)")
-    st.write("---")
+st.write("---")
 
-    # Inisialisasi riwayat obrolan di session state jika belum ada
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
+# Inisialisasi riwayat obrolan di session state jika belum ada
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-    # 1. TAMPILKAN SEMUA RIWAYAT PESAN TERLEBIH DAHULU (Lama maupun yang Baru)
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+# 1. TAMPILKAN SEMUA RIWAYAT PESAN TERLEBIH DAHULU (Lama maupun yang Baru)
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
 
-    # 2. MASUKKAN INPUT USER DI BAGIAN PALING BAWAH
-    if user_query := st.chat_input("Ketik pertanyaan Anda seputar Dasar Pemrograman di sini..."):
-        # Tampilkan pesan user secara instan di UI
-        with st.chat_message("user"):
-            st.markdown(user_query)
-        st.session_state.messages.append({"role": "user", "content": user_query})
+# 2. MASUKKAN INPUT USER DI BAGIAN PALING BAWAH
+if user_query := st.chat_input("Ketik pertanyaan Anda seputar Dasar Pemrograman di sini..."):
+    # Tampilkan pesan user secara instan di UI
+    with st.chat_message("user"):
+        st.markdown(user_query)
+    st.session_state.messages.append({"role": "user", "content": user_query})
 
-        # Proses RAG & LLM langsung berjalan di bawah input
-        with st.chat_message("assistant"):
-            with st.spinner("Mencari referensi modul dan merumuskan jawaban..."):
-                try:
-                    # Ambil konteks dan panggil Gemini API
-                    context, sources = retrieve_context(user_query, k=3)
-                    ai_answer = get_chat_response(user_query, context)
-                    full_response = f"{ai_answer}\n\n📚 **Sumber Referensi:** `{sources}`"
-                    
-                    # Tampilkan jawaban bot
-                    st.markdown(full_response)
-                    st.session_state.messages.append({"role": "assistant", "content": full_response})
-                    
-                    # Rerun otomatis agar posisi input teks langsung turun ke bawah obrolan baru
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Terjadi kesalahan: {str(e)}")
+    # Proses RAG & LLM langsung berjalan di bawah input
+    with st.chat_message("assistant"):
+        with st.spinner("Mencari referensi modul dan merumuskan jawaban..."):
+            try:
+                # Ambil konteks dan panggil Gemini API
+                context, sources = retrieve_context(user_query, k=3)
+                ai_answer = get_chat_response(user_query, context)
+                full_response = f"{ai_answer}\n\n📚 **Sumber Referensi:** `{sources}`"
+                
+                # Tampilkan jawaban bot
+                st.markdown(full_response)
+                st.session_state.messages.append({"role": "assistant", "content": full_response})
+                
+                # Rerun otomatis agar posisi input teks langsung turun ke bawah obrolan baru
+                st.rerun()
+            except Exception as e:
+                st.error(f"Terjadi kesalahan: {str(e)}")
