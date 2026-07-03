@@ -5,6 +5,7 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 # =====================================================================
 # 1. CONFIGURATION & PAGE SETUP
@@ -16,7 +17,7 @@ st.set_page_config(
 )
 
 # MASUKKAN API KEY KAMU DI SINI
-GEMINI_API_KEY = "API_KEY" 
+GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 
 @st.cache_resource
 def init_resources():
@@ -46,6 +47,10 @@ def retrieve_context(question, k=3):
         sources.add(structured_chunks[idx].metadata.get("source", "Unknown"))
     return "\n\n---\n\n".join(contexts), ", ".join(sources)
 
+class ChatResponse(BaseModel):
+    is_relevant: bool
+    answer: str
+
 def get_chat_response(message, context):
     system_instruction = f"""Anda adalah Asisten Akademik mata kuliah Dasar Pemrograman menggunakan Bahasa C.
 Tugas Anda adalah menjawab pertanyaan mahasiswa berdasarkan data modul perkuliahan yang diberikan di bawah ini.
@@ -57,6 +62,7 @@ Tugas Anda adalah menjawab pertanyaan mahasiswa berdasarkan data modul perkuliah
 1. Jawablah menggunakan Bahasa Indonesia yang edukatif, jelas, dan ramah bagi mahasiswa.
 2. Jika jawaban atau kodenya terdapat di dalam dokumen referensi, jelaskan secara terperinci.
 3. Jika pertanyaan sama sekali tidak ada hubungannya dengan materi dasar pemrograman C di atas, jawab dengan sopan bahwa informasi tersebut tidak tersedia di modul kuliah.
+4. Tentukan apakah pertanyaan tersebut relevan dengan materi dasar pemrograman menggunakan bahasa C. Set `is_relevant` ke `true` jika ya, dan `false` jika tidak.
 """
     response = client.models.generate_content(
         model='gemini-2.5-flash',
@@ -64,9 +70,11 @@ Tugas Anda adalah menjawab pertanyaan mahasiswa berdasarkan data modul perkuliah
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=0.3,
+            response_mime_type="application/json",
+            response_schema=ChatResponse,
         )
     )
-    return response.text
+    return response.parsed
 
 # =====================================================================
 # 3. INTERFACE DESIGN (Chat UI & Toolbar)
@@ -121,8 +129,11 @@ if user_query := st.chat_input("Ketik pertanyaan Anda seputar Dasar Pemrograman 
             try:
                 # Ambil konteks dan panggil Gemini API
                 context, sources = retrieve_context(user_query, k=3)
-                ai_answer = get_chat_response(user_query, context)
-                full_response = f"{ai_answer}\n\n📚 **Sumber Referensi:** `{sources}`"
+                chat_res = get_chat_response(user_query, context)
+                if chat_res.is_relevant:
+                    full_response = f"{chat_res.answer}\n\n📚 **Sumber Referensi:** `{sources}`"
+                else:
+                    full_response = chat_res.answer
                 
                 # Tampilkan jawaban bot
                 st.markdown(full_response)
